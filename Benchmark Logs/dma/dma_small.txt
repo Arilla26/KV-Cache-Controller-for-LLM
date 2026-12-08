@@ -1,0 +1,95 @@
+==========================================
+ KV CACHE DMA BENCHMARK (Command-Queue)
+==========================================
+[INIT] Loading trace from SD...
+[SD] Trace      : 0:/trace_s.bin (SMALL)
+[SD] DDR target : 0x10000000
+[SD] Expected   : 758816 bytes
+[SD] SD card mounted OK
+[SD] File opened OK
+[SD] Loading to DDR 0x10000000 ..
+[SD] Read complete: 758816 bytes
+[SD] Header OK  : 29184 entries | 24 layers | 2 KV heads | prefill=32 | decode=32 | window=8 | topk=8
+[INIT] Trace loaded: 29184 entries
+[INIT] Building command buffer @0x14000000 ...
+[INIT] Command buffer ready (29184 cmds, 912 KB)
+
+[RUN] config 1/6: PLRU 512S 8W
+
+---- PLRU 512S 8W ----
+  READ / WRITE ops   : 26112 / 3072
+  HW hit count (REG13): 26074
+  Expected-hit match : 26074 / 26112  (99%)
+  Data mismatch      : 23 (!!)
+  Wall-clock total   : 38549 us
+  Avg per op         : 1320 ns
+
+[RUN] config 2/6: FIFO 512S 8W
+
+---- FIFO 512S 8W ----
+  READ / WRITE ops   : 26112 / 3072
+  HW hit count (REG13): 26080
+  Expected-hit match : 26080 / 26112  (99%)
+  Data mismatch      : 22 (!!)
+  Wall-clock total   : 70560 us
+  Avg per op         : 2417 ns
+
+[RUN] config 3/6: RAND 512S 8W
+
+---- RAND 512S 8W ----
+  READ / WRITE ops   : 26112 / 3072
+  HW hit count (REG13): 26070
+  Expected-hit match : 26070 / 26112  (99%)
+  Data mismatch      : 21 (!!)
+  Wall-clock total   : 70559 us
+  Avg per op         : 2417 ns
+
+[RUN] config 4/6: PLRU 256S 8W
+
+---- PLRU 256S 8W ----
+  READ / WRITE ops   : 26112 / 3072
+  HW hit count (REG13): 23609
+  Expected-hit match : 24484 / 26112  (93%)
+  Data mismatch      : 911 (!!)
+  Wall-clock total   : 70559 us
+  Avg per op         : 2417 ns
+
+[RUN] config 5/6: PLRU 128S 8W
+
+---- PLRU 128S 8W ----
+  READ / WRITE ops   : 26112 / 3072
+  HW hit count (REG13): 15592
+  Expected-hit match : 18087 / 26112  (69%)
+  Data mismatch      : 2305 (!!)
+  Wall-clock total   : 70559 us
+  Avg per op         : 2417 ns
+
+[RUN] config 6/6: PLRU 512S 4W
+
+---- PLRU 512S 4W ----
+  READ / WRITE ops   : 26112 / 3072
+  HW hit count (REG13): 23451
+  Expected-hit match : 24275 / 26112  (92%)
+  Data mismatch      : 631 (!!)
+  Wall-clock total   : 70559 us
+  Avg per op         : 2417 ns
+
+=====================================================================
+  DMA BENCHMARK SUMMARY (wall-clock, batch command-queue)
+=====================================================================
+  Config         | T_avg(ns) | HWhit | ExpMatch | DataMM
+  ---------------|-----------|-------|----------|-------
+  PLRU 512S 8W   |      1320 | 26074 |    26074 |     23
+  FIFO 512S 8W   |      2417 | 26080 |    26080 |     22
+  RAND 512S 8W   |      2417 | 26070 |    26070 |     21
+  PLRU 256S 8W   |      2417 | 23609 |    24484 |    911
+  PLRU 128S 8W   |      2417 | 15592 |    18087 |   2305
+  PLRU 512S 4W   |      2417 | 23451 |    24275 |    631
+=====================================================================
+
+>>> SO SANH BASELINE <<<
+    Baseline DDR-direct : ~729 ns/READ (da do tren board)
+    Cache+DMA (config 0): 1320 ns/op amortized
+    --> Chua vuot baseline. Xem xet prefetch de giau latency.
+
+Done.

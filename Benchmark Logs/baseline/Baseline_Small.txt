@@ -1,0 +1,47 @@
+==========================================
+ KV BASELINE: DDR Direct (no cache)
+ Compare against cache benchmark
+==========================================
+[INIT] Loading trace from SD...
+[SD] Trace      : 0:/traces.bin (SMALL)
+[SD] DDR target : 0x10000000
+[SD] Expected   : 758816 bytes
+[SD] SD card mounted OK
+[SD] File opened OK
+[SD] Loading to DDR 0x10000000 ..
+[SD] Read complete: 758816 bytes
+[SD] Header OK  : 29184 entries | 24 layers | 2 KV heads | prefill=32 | decode=32 | window=8 | topk=8
+[INIT] Trace loaded: 29184 entries
+[INIT] Entry 0: is_write=1 layer=0 head=0 token=0
+[INIT] Entry 1: is_write=1 layer=0 head=1 token=0
+
+========================================
+  BASELINE: Trace S (DDR direct, no cache)
+========================================
+  Total entries     : 29184
+  READ ops          : 26112
+  WRITE ops         : 3072
+  Total wall time   : 26736 us
+  Avg per op        : 916 ns
+  Avg per READ      : 729 ns
+  Avg per WRITE     : 521 ns
+  Min READ latency  : 668 ns
+  Max READ latency  : 983 ns
+  Checksum (anti-DCE): 0x8C00EBD70FA94198
+
+=====================================================================
+  BASELINE SUMMARY — DDR direct, no cache (wall-clock)
+=====================================================================
+  Trace            | T_avg (ns) | T_read (ns) | T_write (ns)
+  -----------------|------------|-------------|-------------
+  Trace S          |        916 |         729 |         521
+=====================================================================
+
+>>> SO SANH VOI CACHE BENCHMARK <<<
+    Cache wall-clock avg: ~3800 ns/op (G4 PLRU 512S BARE)
+    Baseline wall avg   : 916 ns/op
+    --> Baseline nhanh hon. Giai thich: polling overhead.
+        HW counter cho thay T_HIT pure rat nhanh,
+        firmware polling che mat gap. DMA se khai phong.
+
+Done.

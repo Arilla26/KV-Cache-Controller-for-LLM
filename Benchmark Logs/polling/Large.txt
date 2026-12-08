@@ -1,0 +1,179 @@
+====================================================================
+  KV CACHE ACCELERATOR BENCHMARK  --  Arty Z7
+  Model  : Qwen2.5-0.5B | GQA | SnapKV Sparse Attention
+  Trace  : 0:/tracel.bin (LARGE)
+  Prefill: 512 tokens | Decode: 128 steps | KV heads: 2
+  Window : 32 | TopK: 32 | Entries: 430080 | Configs: 9
+  Groups : G1=Algo  G2=Sets  G3=Ways  G4=LockedZone  G5=ImmuneWin
+====================================================================
+[INIT] KVCacheTrace size: 26 bytes (expect 26)
+[SD] Trace      : 0:/tracel.bin (LARGE)
+[SD] DDR target : 0x10000000
+[SD] Expected   : 11182112 bytes
+[SD] SD card mounted OK
+[SD] File opened OK
+[SD] Loading to DDR 0x10000000 ......................
+[SD] Read complete: 11182112 bytes
+[SD] Header OK  : 430080 entries | 24 layers | 2 KV heads | prefill=512 | decode=128 | window=32 | topk=32
+[INIT] Entry 0: is_write=1 layer=0 head=0 token=0
+[INIT] Entry 1: is_write=1 layer=0 head=1 token=0
+[INIT] Entry 2: is_write=1 layer=1 head=0 token=0
+[INIT] REG0 = 0x00000004 (expect bit[2]=1 READY)
+[INFO] Cache capacity per config:
+  128S x 8W = 1024 slots / 48 =  21 tokens (prefill=512, 24.3x over)
+  256S x 8W = 2048 slots / 48 =  42 tokens (prefill=512, 12.1x over)
+  512S x 8W = 4096 slots / 48 =  85 tokens (prefill=512, 6.0x over)
+  512S x 4W = 2048 slots / 48 =  42 tokens (prefill=512, 12.1x over)
+[INIT] DDR warm-up done.
+Running [1/9]: G1 PLRU 512S+ALL ...
+
+[1] G1 PLRU 512S+ALL
+  Algo=PLRU  Sets=512  Ways=8  Heads=2  Immune=ON(win=32)  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                       77.85%  (305494/392378)
+  Miss Rate:                      22.14%  (86884/392378)
+  Avg latency/op:                     3.920us
+  Avg HIT latency (BRAM):             3.546us
+  Avg MISS latency (DDR):             3.957us  (1x vs BRAM)
+  Min read latency:                   3.523us
+  HW Timeouts:                   0
+  Throughput:                    0.255 MOPS
+Running [2/9]: G1 FIFO 512S+ALL ...
+
+[2] G1 FIFO 512S+ALL
+  Algo=FIFO  Sets=512  Ways=8  Heads=2  Immune=ON(win=32)  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                       67.56%  (264747/391827)
+  Miss Rate:                      32.43%  (127080/391827)
+  Avg latency/op:                     3.955us
+  Avg HIT latency (BRAM):             3.549us
+  Avg MISS latency (DDR):             3.947us  (1x vs BRAM)
+  Min read latency:                   3.523us
+  HW Timeouts:                   0
+  Throughput:                    0.252 MOPS
+Running [3/9]: G1 RAND 512S+ALL ...
+
+[3] G1 RAND 512S+ALL
+  Algo=RAND  Sets=512  Ways=8  Heads=2  Immune=ON(win=32)  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                       69.23%  (271441/392038)
+  Miss Rate:                      30.76%  (120597/392038)
+  Avg latency/op:                     3.950us
+  Avg HIT latency (BRAM):             3.548us
+  Avg MISS latency (DDR):             3.949us  (1x vs BRAM)
+  Min read latency:                   3.523us
+  HW Timeouts:                   0
+  Throughput:                    0.253 MOPS
+Running [4/9]: G2 PLRU 128S+ALL ...
+
+[4] G2 PLRU 128S+ALL
+  Algo=PLRU  Sets=128  Ways=8  Heads=2  Immune=ON(win=32)  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                        3.02%  (11841/391946)
+  Miss Rate:                      96.97%  (380105/391946)
+  Avg latency/op:                     4.165us
+  Avg HIT latency (BRAM):             3.556us
+  Avg MISS latency (DDR):             3.914us  (1x vs BRAM)
+  Min read latency:                   3.526us
+  HW Timeouts:                   0
+  Throughput:                    0.240 MOPS
+Running [5/9]: G2 PLRU 256S+ALL ...
+
+[5] G2 PLRU 256S+ALL
+  Algo=PLRU  Sets=256  Ways=8  Heads=2  Immune=ON(win=32)  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                        5.63%  (22101/391968)
+  Miss Rate:                      94.36%  (369867/391968)
+  Avg latency/op:                     4.155us
+  Avg HIT latency (BRAM):             3.561us
+  Avg MISS latency (DDR):             3.914us  (1x vs BRAM)
+  Min read latency:                   3.526us
+  HW Timeouts:                   0
+  Throughput:                    0.240 MOPS
+Running [6/9]: G3 PLRU 512S 4W ...
+
+[6] G3 PLRU 512S 4W
+  Algo=PLRU  Sets=512  Ways=4  Heads=2  Immune=ON(win=32)  LockedZone=ON(bound=12)
+  Total ops:                     430080
+  Hit Rate:                        7.64%  (29988/392066)
+  Miss Rate:                      92.35%  (362078/392066)
+  Avg latency/op:                     4.148us
+  Avg HIT latency (BRAM):             3.561us
+  Avg MISS latency (DDR):             3.913us  (1x vs BRAM)
+  Min read latency:                   3.526us
+  HW Timeouts:                   0
+  Throughput:                    0.241 MOPS
+Running [7/9]: G4 PLRU 512S BARE ...
+
+[7] G4 PLRU 512S BARE
+  Algo=PLRU  Sets=512  Ways=8  Heads=2  Immune=OFF
+  Total ops:                     430080
+  Hit Rate:                       81.57%  (319882/392110)
+  Miss Rate:                      18.42%  (72228/392110)
+  Avg latency/op:                     3.905us
+  Avg HIT latency (BRAM):             3.545us
+  Avg MISS latency (DDR):             3.967us  (1x vs BRAM)
+  Min read latency:                   3.523us
+  HW Timeouts:                   0
+  Throughput:                    0.256 MOPS
+Running [8/9]: G4 PLRU 512S+LK ...
+
+[8] G4 PLRU 512S+LK
+  Algo=PLRU  Sets=512  Ways=8  Heads=2  Immune=OFF  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                       81.23%  (318491/392071)
+  Miss Rate:                      18.76%  (73580/392071)
+  Avg latency/op:                     3.906us
+  Avg HIT latency (BRAM):             3.545us
+  Avg MISS latency (DDR):             3.966us  (1x vs BRAM)
+  Min read latency:                   3.523us
+  HW Timeouts:                   0
+  Throughput:                    0.255 MOPS
+Running [9/9]: G5 PLRU 512S+W/2 ...
+
+[9] G5 PLRU 512S+W/2
+  Algo=PLRU  Sets=512  Ways=8  Heads=2  Immune=ON(win=16)  LockedZone=ON(bound=6)
+  Total ops:                     430080
+  Hit Rate:                       79.51%  (311731/392051)
+  Miss Rate:                      20.48%  (80320/392051)
+  Avg latency/op:                     3.912us
+  Avg HIT latency (BRAM):             3.545us
+  Avg MISS latency (DDR):             3.961us  (1x vs BRAM)
+  Min read latency:                   3.523us
+  HW Timeouts:                   0
+  Throughput:                    0.255 MOPS
+
+====================================================================================
+  SUMMARY TABLE — SnapKV Sparse Attention Benchmark
+====================================================================================
+  Config               | HitRate | MissRate | AvgLat   | TO
+  --------------------|---------|----------|-----------|-----------
+  -- Group 1: Eviction Algorithm (512S 8W, Locked+Immune ON)
+  G1 PLRU 512S+ALL     |  77.85% |  22.14% |      3.920us |  0
+  G1 FIFO 512S+ALL     |  67.56% |  32.43% |      3.955us |  0
+  G1 RAND 512S+ALL     |  69.23% |  30.76% |      3.950us |  0
+  --------------------|---------|----------|-----------|-----------
+  -- Group 2: Cache Size / Sets (PLRU 8W, Locked+Immune ON)
+  G2 PLRU 128S+ALL     |   3.02% |  96.97% |      4.165us |  0
+  G2 PLRU 256S+ALL     |   5.63% |  94.36% |      4.155us |  0
+  G2 PLRU 512S+ALL     |  77.85% |  22.14% |      3.920us |  0  [=G1.1]
+  --------------------|---------|----------|-----------|-----------
+  -- Group 3: Associativity / Ways (PLRU 512S, Locked+Immune ON)
+  G3 PLRU 512S 4W      |   7.64% |  92.35% |      4.148us |  0
+  G3 PLRU 512S 8W      |  77.85% |  22.14% |      3.920us |  0  [=G1.1]
+  --------------------|---------|----------|-----------|-----------
+  -- Group 4: Locked Zone Effect (PLRU 512S 8W, Immune OFF)
+  G4 PLRU 512S BARE    |  81.57% |  18.42% |      3.905us |  0
+  G4 PLRU 512S+LK      |  81.23% |  18.76% |      3.906us |  0
+  G4 PLRU 512S+ALL     |  77.85% |  22.14% |      3.920us |  0  [=G1.1]
+  --------------------|---------|----------|-----------|-----------
+  -- Group 5: Immune Window Size (PLRU 512S 8W, Locked ON)
+  G5 PLRU 512S+LK      |  81.23% |  18.76% |      3.906us |  0  [=G1.1]
+  G5 PLRU 512S+W/2     |  79.51% |  20.48% |      3.912us |  0
+  G5 PLRU 512S+FULL    |  77.85% |  22.14% |      3.920us |  0  [=G1.1]
+====================================================================================
+
+  Best config (highest hit rate): G4 PLRU 512S BARE
+  Hit rate:  81.57%
+
+Done.

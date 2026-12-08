@@ -1,0 +1,30 @@
+========================================
+  BASELINE: Trace M (DDR direct, no cache)
+========================================
+  Total entries     : 116736
+  READ ops          : 101376
+  WRITE ops         : 15360
+  Total wall time   : 106168 us
+  Avg per op        : 909 ns
+  Avg per READ      : 729 ns
+  Avg per WRITE     : 521 ns
+  Min READ latency  : 665 ns
+  Max READ latency  : 1202 ns
+  Checksum (anti-DCE): 0x0A95E32B0670C627
+
+=====================================================================
+  BASELINE SUMMARY — DDR direct, no cache (wall-clock)
+=====================================================================
+  Trace            | T_avg (ns) | T_read (ns) | T_write (ns)
+  -----------------|------------|-------------|-------------
+  Trace M          |        909 |         729 |         521
+=====================================================================
+
+>>> SO SANH VOI CACHE BENCHMARK <<<
+    Cache wall-clock avg: ~3800 ns/op (G4 PLRU 512S BARE)
+    Baseline wall avg   : 909 ns/op
+    --> Baseline nhanh hon. Giai thich: polling overhead.
+        HW counter cho thay T_HIT pure rat nhanh,
+        firmware polling che mat gap. DMA se khai phong.
+
+Done.
