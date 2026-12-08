@@ -26,7 +26,7 @@ This project implements a **set-associative, hardware-managed cache** that sits 
 - **11-state controller FSM** handling lookup, eviction, write-back, DDR refill, and codec pipelining.
 - **Timing closure at 50 MHz on Zynq-7020** with positive worst negative slack (WNS).
 - **Runtime-reconfigurable** cache geometry and policy, so all 9 benchmark configurations run on a single bitstream.
-- Verified with **self-checking SystemVerilog testbenches** and a Python golden reference model.
+- Verified with **4 SystemVerilog testbenches** (one self-checking) and on hardware with an **on-board scoreboard** that checks every READ against the trace for expected hits and returned data. The scoreboard currently reports data mismatches — see [Known gaps in verification](#known-gaps-in-verification).
 
 ---
 
@@ -93,7 +93,9 @@ Hardware platform: **Arty Z7-20 (Xilinx Zynq-7020, XC7Z020)** at **50 MHz**.
 | Timing | **Positive WNS** at 50 MHz; critical path dominated by routing (~65%), not logic depth |
 | Resource usage | ~25.3k LUTs (~48% — whole design, including PS7 and AXI infrastructure) |
 | Compression | **2:1** (BF16), error bounded at ≤ 2⁻⁷ |
+| Must-hit tokens kept (512 sets × 8 ways) | **99.8–100%** of `expected_hit` reads hit, across all three traces (DMA run) |
 | Stability | **0 hardware timeouts** over 430,080 operations on the large trace |
+| Per-op time on the board | ~3.9 µs with polling → **~2.1–2.5 µs** with a DMA command queue; DDR-direct baseline ~0.9 µs |
 
 The wide hit-rate range is the point of the sweep, not a caveat: undersized configurations (128 and 256 sets against a 512-token prefill) collapse to 3–6%, and the jump to 512 sets recovers to 78–82%. The sweep locates the capacity cliff rather than reporting only the best case.
 
@@ -106,7 +108,7 @@ Two numbers must not be conflated:
 
 The gap is not the cache and it is not primarily the AXI bus. Decomposing one operation: the AXI transactions account for roughly 700 ns, while **~2.5 µs is the firmware's poll-READY loop** — the PS spinning on a status register between operations. The cache core is under 2% of the wall-clock figure.
 
-The correct fix is therefore DMA or an interrupt-driven handshake rather than a faster bus. This also means the on-board benchmark is the right instrument for **hit rate and functional correctness**, but the wrong instrument for latency — hit rate depends on tags and access order, which the polling overhead does not distort, whereas latency is swamped by it.
+The correct fix is therefore DMA or an interrupt-driven handshake rather than a faster bus. This also means the on-board benchmark is the right instrument for **hit rate**, but the wrong instrument for latency — hit rate depends on tags and access order, which the polling overhead does not distort, whereas latency is swamped by it.
 
 ---
 
@@ -116,8 +118,9 @@ The correct fix is therefore DMA or an interrupt-driven handshake rather than a 
 .
 ├── SystemVerilog Sourcecode/   # RTL design — 7 core modules (cache, FSM, PLRU, codec, AXI)
 ├── Testbench/                  # 4 testbenches + sample trace (see Testbench/README.md)
-├── Firmware Sourcecode/        # Bare-metal C firmware + Python trace generator
+├── Firmware Sourcecode/        # Bare-metal C firmware (polling version) + Python trace generator
 ├── Vivado RPT File/            # Synthesis & implementation reports (timing, utilization)
+├── Benchmark Logs/             # On-board logs: polling, DMA and DDR-direct baseline, 3 traces each
 └── README.md
 ```
 
@@ -144,9 +147,63 @@ real `kv_cache_top` DUT and drive it through the AXI4-Lite interface.
 
 Details, including how to run each one, are in **[Testbench/README.md](Testbench/README.md)**.
 
-Beyond simulation, the design was verified against a **Python golden reference
-model** that computes the expected output independently, and finally in
-hardware-in-the-loop: 430,080 operations on the board with zero timeouts.
+Beyond simulation, the design runs hardware-in-the-loop. A Python script
+(`Firmware Sourcecode/trace_generate.py`) generates the access traces, each entry
+annotated with `expected_hit`, and two firmware versions replay them on the board:
+
+- **Polling benchmark** — 9 configurations, hit rate and latency sweep;
+  430,080 operations on the large trace with zero hardware timeouts.
+- **DMA command-queue benchmark** — 6 configurations, with an on-board
+  **scoreboard**: every READ is checked for whether a must-hit token hit, and its
+  returned K/V data is compared against the trace.
+  The DMA hardware (`kv_dma_dispatcher`, a batch FSM, and `kv_axi_master_hp1`,
+  an AXI4-Full master on S_AXI_HP1 with fixed 4-beat INCR bursts) and its
+  firmware are not published in this repository yet; only their logs are.
+
+Raw logs for both, plus the DDR-direct baseline, are in
+[Benchmark Logs](Benchmark%20Logs).
+
+### Known gaps in verification
+
+- **The scoreboard reports data mismatches in every configuration.**
+
+  | Trace | READs | Mismatches, PLRU 512S 8W | Range over 6 configs |
+  |---|---|---|---|
+  | Small | 26,112 | 23 | 21 – 2,305 |
+  | Medium | 101,376 | 1,632 | 1,632 – 11,552 |
+  | Large | 399,360 | 45,166 | 12,376 – 97,823 |
+
+  In every run the mismatch count stays below the miss count, which places the
+  errors on the miss/refill path (DDR access and the BF16 codec) rather than on
+  BRAM hits. The synthetic K/V values have non-zero low mantissa bits, so a
+  bit-exact comparison would be expected to flag almost every refill after BF16 truncation;
+  the counts are far lower than that. Separating expected BF16 rounding from
+  functional errors on the refill path is the open item.
+- **Read counts drift in the polling benchmark.** For a fixed trace the firmware
+  should count the same number of READs in every configuration. The DMA
+  benchmark does (26,112 / 101,376 / 399,360, exactly the counts in the trace
+  files); the polling benchmark does not:
+
+  | Trace | READs in the file | READs counted, polling (9 configs) |
+  |---|---|---|
+  | Small | 26,112 | 26,112 in config 1, then 26,054–26,110 |
+  | Medium | 101,376 | 99,591–99,945 |
+  | Large | 399,360 | 391,827–392,378 (up to 1.9% short) |
+
+  Since the polling firmware classifies an entry as a WRITE whenever `is_write`
+  is non-zero, some trace entries in DDR change during those runs. The cause is
+  not confirmed; suspects are the AXI4-Full write-back path reaching into the
+  trace region and PS/HP-port cache coherency. Polling-benchmark hit rates
+  should be read with about ±2 percentage points of uncertainty, and its
+  "best config" line, which compares raw hit counts across unequal
+  denominators, picks G1 PLRU (90.73%) over the higher G4 PLRU BARE (90.79%)
+  on the medium trace.
+- **One DMA timing run is suspect.** On the small trace, configurations 2–6
+  report an identical 70,559–70,560 µs although their hit rates range from
+  60% to 99.8%; those timings should not be used.
+- **Next steps.** Classify each mismatch by path (hit/miss) and by error size
+  against the BF16 bound; checksum the trace buffer before and after each
+  polling run; select the best configuration by rate, not raw count.
 
 ---
 
@@ -222,13 +279,13 @@ Other notes:
 
 - **Data width.** Each entry stores 64-bit K and 64-bit V rather than a full head-dimension vector, so the design fits the BRAM budget of a Zynq-7020. Hit rate and timing results are unaffected — both depend on tags and control logic, not payload width — but the power and utilisation figures should be read in that context. Both widths are parameters.
 - **Workload.** The access pattern is realistic (SnapKV on the Qwen2.5-0.5B topology) but KV *values* are synthetic; validation against a real inference run is future work.
-- **Latency vs. baseline.** The firmware-driven path has not yet beaten a direct-DDR baseline end to end. The fix is removing the polling loop from the KV read path (DMA, or the on-chip compute engine above), with prefetching as a smaller incremental improvement.
+- **Latency vs. baseline.** Moving from polling to a DMA command queue cut per-operation time from ~3.9 µs to ~2.1–2.5 µs, but the cached path still trails the DDR-direct baseline (~0.9 µs per operation, ~0.73 µs per READ). Prefetching, or the on-chip compute engine above, is the next step.
 
 ---
 
 ## Tech stack
 
-`SystemVerilog` · `C (bare-metal)` · `Xilinx Vivado/Vitis 2025.2` · `Zynq-7020 (Arty Z7-20)` · `AXI4-Lite / AXI4-Full` · `Python` (golden model, trace generation, JSON config)
+`SystemVerilog` · `C (bare-metal)` · `Xilinx Vivado/Vitis 2025.2` · `Zynq-7020 (Arty Z7-20)` · `AXI4-Lite / AXI4-Full` · `Python` (trace generation, JSON config)
 
 ---
 
